@@ -127,11 +127,10 @@ export async function uploadOfferingPhoto(
   sourceUrl?: string | null,
 ): Promise<{ photo_path: string; url: string }> {
   const { mime, data_base64 } = await fileToBase64(file);
-  const mimeToken =
-    mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpeg";
+  // Backend expects full MIME types: image/jpeg | image/png | image/webp
   const body: Record<string, unknown> = {
     offering_id: offeringId,
-    mime: mimeToken,
+    mime,
     data_base64,
   };
 
