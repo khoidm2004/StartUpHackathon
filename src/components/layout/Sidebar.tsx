@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 const items = [
   { to: "/dashboard", key: "dashboard", icon: "◆" },
   { to: "/generator", key: "generator", icon: "✎" },
-  { to: "/ideas", key: "ideas", icon: "✦" },
   { to: "/brand", key: "brand", icon: "◎" },
   { to: "/multilingual", key: "multilingual", icon: "⇄" },
   { to: "/settings", key: "settings", icon: "⚙" },

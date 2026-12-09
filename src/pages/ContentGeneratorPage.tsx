@@ -2,11 +2,13 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { requestGenerateContent } from "../lib/generateContentApi";
 import { useCompanyStore } from "../stores/companyStore";
+import { IdeasBoard } from "../components/IdeasBoard";
 import {
   CONTENT_TYPE_KEYS,
   type ContentGeneratorCloudPayload,
   type ContentTypeKey,
 } from "../types/contentGenerator";
+import type { Origin } from "../types/localContent";
 
 export type { ContentGeneratorCloudPayload } from "../types/contentGenerator";
 
@@ -16,6 +18,8 @@ const SUGGESTION_KEYS = [
   "productLaunch",
   "localEvent",
 ] as const;
+
+const REQUESTED_ORIGINS: Origin[] = ["requested"];
 
 export function ContentGeneratorPage() {
   const { t } = useTranslation();
@@ -99,6 +103,15 @@ export function ContentGeneratorPage() {
           <h1 className="page__title">{t("pages.generator.title")}</h1>
           <p className="page__subtitle">{t("pages.generator.subtitle")}</p>
         </div>
+      </div>
+
+      <div style={{ marginBottom: 32 }}>
+        <IdeasBoard
+          origins={REQUESTED_ORIGINS}
+          titleKey="pages.generator.requestedTitle"
+          emptyKey="pages.generator.requestedEmpty"
+          showRequest
+        />
       </div>
 
       <div className="grid-2" style={{ alignItems: "start" }}>
