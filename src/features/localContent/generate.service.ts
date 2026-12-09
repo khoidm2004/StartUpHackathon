@@ -250,7 +250,7 @@ export async function processIdea(ideaId: string): Promise<void> {
     );
     for (const asset of assets) {
       if (asset.status === "ready") continue;
-      if (asset.status === "waiting_generator" && asset.kind === "clip") continue;
+      // waiting_generator clips: genClip re-checks health and generates or stays waiting
       try {
         await processAsset(idea, asset);
       } catch (e) {
@@ -282,8 +282,9 @@ export async function runPendingClips(): Promise<void> {
   const waiting = await repo.listAssets({ status: "waiting_generator", kind: "clip" });
   const gen = getClipGenerator();
   if (await gen.health()) {
-    for (const asset of waiting) {
-      await processIdea(asset.idea_id);
+    const ideaIds = [...new Set(waiting.map((a) => a.idea_id))];
+    for (const ideaId of ideaIds) {
+      await processIdea(ideaId);
     }
   }
   // films whose inputs are ready
