@@ -3,10 +3,16 @@
 Branch pushed: `feat/local-content-backend`  
 Blueprint: `render.yaml`
 
+**Old production URL (deleted):** `https://startuphackathon-1.onrender.com` (404 — recreate).  
+SPA still has that URL baked in until Vercel `VITE_API_BASE_URL` is updated.
+
+**Preferred new service name:** `startuphackathon-1` (keeps the old URL if Render still allows that name).  
+If Render forces a new name, copy the new `https://….onrender.com` into Vercel → `VITE_API_BASE_URL`.
+
 ## 1. Create / update the Web Service
 
 1. Open [https://dashboard.render.com](https://dashboard.render.com)
-2. **New → Web Service** (or open the existing GEO backend service)
+2. Find service **`startuphackathon-1`** (or **New → Web Service** if it was deleted)
 3. Connect repo `khoidm2004/StartUpHackathon`
 4. Settings:
    - **Branch:** `feat/local-content-backend`
