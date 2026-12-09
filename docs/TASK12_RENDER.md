@@ -1,6 +1,6 @@
 # Task 12 — Deploy backend on Render
 
-Branch pushed: `feat/local-content-backend`  
+Deploy branch: **`backend`** (merged from `feat/local-content-backend`)  
 Blueprint: `render.yaml`
 
 **Old production URL (deleted):** `https://startuphackathon-1.onrender.com` (404 — recreate).  
@@ -15,7 +15,7 @@ If Render forces a new name, copy the new `https://….onrender.com` into Vercel
 2. Find service **`startuphackathon-1`** (or **New → Web Service** if it was deleted)
 3. Connect repo `khoidm2004/StartUpHackathon`
 4. Settings:
-   - **Branch:** `feat/local-content-backend`
+   - **Branch:** `backend`
    - **Runtime:** Node
    - **Build command:** `npm install && npm run build`
    - **Start command:** `npm start`

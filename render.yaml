@@ -7,7 +7,7 @@ services:
     runtime: node
     plan: free
     region: frankfurt
-    branch: feat/local-content-backend
+    branch: backend
     buildCommand: npm install && npm run build
     startCommand: npm start
     healthCheckPath: /health
