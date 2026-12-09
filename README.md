@@ -6,11 +6,12 @@ GEO helps SME teams produce consistent, multilingual, brand-aligned marketing co
 
 | Path | What | Deploys to |
 |---|---|---|
-| `frontend/` | Vite + React 18 + TypeScript SPA ([frontend/README.md](frontend/README.md)) | Vercel (project root directory: `frontend`) |
+| `frontend/` | Vite + React 18 + TypeScript SPA ([frontend/README.md](frontend/README.md)) | Vercel (root `vercel.json` builds `frontend/`; leave Vercel's Root Directory empty) |
 | `backend/` | Express 5 + TypeScript API, Supabase, local content pipeline ([backend/README.md](backend/README.md), [backend/ARCHITECTURE.md](backend/ARCHITECTURE.md)) | Render (`render.yaml`, root directory: `backend`) |
 | `specs/` | Feature specs (requirements, design, tasks) | — |
 | `docs/` | Shared documents (e.g. the Topics API PDF) | — |
 | `render.yaml` | Render Blueprint for the backend | — |
+| `vercel.json` | Vercel build settings for the frontend | — |
 
 The two apps are independent: each has its own `package.json`, lockfile and environment variables.
 
