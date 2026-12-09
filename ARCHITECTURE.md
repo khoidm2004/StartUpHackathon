@@ -188,11 +188,36 @@ This keeps Git conflicts low when multiple developers work on different features
 
 ---
 
+## Local content pipeline (`features/localContent/`)
+
+Mounted at `/api` via `localContentRouter` (`express.json({ limit: "8mb" })`).
+
+| Method + path | Notes |
+|---|---|
+| `GET/PUT /api/local/profile/:companyId` | Business Profile |
+| `POST /api/local/profile/:companyId/photos` | Offering photo upload (base64) |
+| `POST /api/local/scan` | “Scan now” → `fillToday` |
+| `POST /api/local/daily` | Cron; header `x-cron-secret` → 202 |
+| `POST /api/local/generator/run-pending` | Cron; header `x-cron-secret` → 202 |
+| `GET /api/local/generator/health` | Clip generator reachability |
+| `GET /api/local/signals` | Events for Requested Idea picker |
+| `GET /api/local/scans/latest` | Latest scan run |
+| `GET /api/local/ideas` | Ideas + assets |
+| `POST /api/local/ideas/request` | Requested Idea |
+| `POST /api/local/ideas/:id/review` | approve / reject / edit_text / publish |
+| `POST /api/local/assets/:id/retry` | Reset asset → reprocess |
+
+**Env (never commit):** `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `GROQ_API_KEY`, `CONTEXT_DEV_API_KEY` (optional), `METNO_USER_AGENT`, `ELEVENLABS_API_KEY`, `CLIP_GENERATOR`, `VERDA_COMFY_URL`, `VERDA_PROXY_TOKEN`, `FAL_KEY`, `CRON_SECRET`.
+
+**Tests:** `pnpm test` runs pure-module tests under `dist/features/localContent/*.test.js`.
+
+---
+
 ## Operational notes
 
 - **Cold start / cost:** Finland pipeline runs **five** LLM calls per request (4 parallel + 1 synthesis). Expect latency and quota usage accordingly.
 - **Errors:** Finland routes log message text; content routes return `details` in JSON on some failures.
-- **Testing:** No automated test suite is configured yet; `GET /health` and `GET /api/groq-test` are manual smoke checks.
+- **Testing:** Local-content unit tests via `pnpm test`; `GET /health` and `GET /api/groq-test` remain manual smokes.
 
 ---
 
@@ -202,6 +227,7 @@ This keeps Git conflicts low when multiple developers work on different features
 |----------------------|----------------|
 | Finland prompts or model lineup | `features/finland/*.ts`, `config/groqConfig.ts` |
 | Content generation behavior | `features/content/*.ts` |
+| Local trend Ideas / Clips / film | `features/localContent/*` |
 | CORS, global middleware, route mounting | `http/createApp.ts` |
 | Port or bootstrap | `server.ts` |
 | Shared Groq string handling | `lib/groq/messageContent.ts` |

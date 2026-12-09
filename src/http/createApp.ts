@@ -6,6 +6,7 @@ import { contentRouter } from "../features/content/content.routes";
 import { companiesRouter } from "../features/companies/companies.routes";
 import { topicsRouter } from "../features/topics/topics.routes";
 import { suggestionRouter } from "../features/suggestions/suggestion.routes";
+import { localContentRouter } from "../features/localContent/localContent.routes";
 
 
 
@@ -29,7 +30,7 @@ export function createApp() {
     }),
   );
 
-  app.use(express.json());
+  app.use(express.json({ limit: "8mb" }));
 
   app.use(healthRouter);
   app.use("/api", finlandRouter);
@@ -37,6 +38,7 @@ export function createApp() {
   app.use("/api", companiesRouter);
   app.use("/api", topicsRouter);
   app.use("/api", suggestionRouter);
+  app.use("/api", localContentRouter);
 
   return app;
 }

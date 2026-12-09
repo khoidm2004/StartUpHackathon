@@ -4,6 +4,9 @@ dist/
 .env.local
 *.log
 .DS_Store
+tmp-smoke-film.mp4
+sql/2026-12-10_cron.filled.sql
+.render-env.txt
 
 # AI coding workflow (MAS template) — local-only, not shared via the repo
 .claude/

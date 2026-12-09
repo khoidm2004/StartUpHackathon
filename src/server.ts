@@ -12,5 +12,6 @@ app.listen(PORT, () => {
   console.log(`     POST /api/finland-summary   — same`);
   console.log(`     POST /api/generateContent   — content generator`);
   console.log(`     GET  /api/groq-test         — smoke test`);
+  console.log(`     POST /api/local/daily — local content pipeline`);
   console.log(`     GET  /health\n`);
 });
