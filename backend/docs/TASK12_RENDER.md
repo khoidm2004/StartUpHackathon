@@ -1,7 +1,7 @@
 # Task 12 — Deploy backend on Render
 
-Deploy branch: **`backend`** (merged from `feat/local-content-backend`)  
-Blueprint: `render.yaml`
+Deploy branch: **`main`**, root directory **`backend`** (monorepo; the old `backend` branch was merged into `backend/`)  
+Blueprint: `render.yaml` at the repo root
 
 **Current production URL:** `https://startuphackathon-p5nz.onrender.com`  
 **Old URL (dead):** `https://startuphackathon-1.onrender.com`
@@ -16,7 +16,8 @@ Health (verified): `/health` → `{"status":"ok"}`. Local routes are mounted whe
 2. Find service **`startuphackathon-p5nz`**
 3. Connect repo `khoidm2004/StartUpHackathon`
 4. Settings:
-   - **Branch:** `backend`
+   - **Branch:** `main`
+   - **Root directory:** `backend`
    - **Runtime:** Node
    - **Build command:** `npm install && npm run build`
    - **Start command:** `npm start`
