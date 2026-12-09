@@ -332,14 +332,30 @@ localContentRouter.post(
   }),
 );
 
+function errorMessage(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (err && typeof err === "object") {
+    const o = err as Record<string, unknown>;
+    const parts = [o.message, o.code, o.details, o.hint]
+      .filter((v): v is string => typeof v === "string" && v.length > 0);
+    if (parts.length) return parts.join(" | ");
+    try {
+      return JSON.stringify(err);
+    } catch {
+      return "unknown_error";
+    }
+  }
+  return String(err);
+}
+
 localContentRouter.use(
   (err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    const msg = err instanceof Error ? err.message : String(err);
+    const msg = errorMessage(err).slice(0, 500);
     if (msg.includes("is not configured") || /missing/i.test(msg)) {
       res.status(500).json({ success: false, error: msg });
       return;
     }
     console.error(err);
-    res.status(500).json({ success: false, error: msg.slice(0, 300) });
+    res.status(500).json({ success: false, error: msg });
   },
 );

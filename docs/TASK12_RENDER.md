@@ -3,16 +3,17 @@
 Deploy branch: **`backend`** (merged from `feat/local-content-backend`)  
 Blueprint: `render.yaml`
 
-**Old production URL (deleted):** `https://startuphackathon-1.onrender.com` (404 — recreate).  
-SPA still has that URL baked in until Vercel `VITE_API_BASE_URL` is updated.
+**Current production URL:** `https://startuphackathon-p5nz.onrender.com`  
+**Old URL (dead):** `https://startuphackathon-1.onrender.com`
 
-**Preferred new service name:** `startuphackathon-1` (keeps the old URL if Render still allows that name).  
-If Render forces a new name, copy the new `https://….onrender.com` into Vercel → `VITE_API_BASE_URL`.
+SPA must set Vercel **`VITE_API_BASE_URL=https://startuphackathon-p5nz.onrender.com`** and redeploy (see `docs/TASK16_DEMO.md`).
+
+Health (verified): `/health` → `{"status":"ok"}`. Local routes are mounted when this branch is deployed.
 
 ## 1. Create / update the Web Service
 
 1. Open [https://dashboard.render.com](https://dashboard.render.com)
-2. Find service **`startuphackathon-1`** (or **New → Web Service** if it was deleted)
+2. Find service **`startuphackathon-p5nz`**
 3. Connect repo `khoidm2004/StartUpHackathon`
 4. Settings:
    - **Branch:** `backend`
@@ -28,14 +29,14 @@ Copy from worktree `.env` (do **not** commit). Required:
 
 | Key | Notes |
 |-----|--------|
-| `SUPABASE_URL` | `https://….supabase.co` (no `/rest/v1`) |
+| `SUPABASE_URL` | `https://….supabase.co` (no `/rest/v1`) — must match SPA `VITE_SUPABASE_URL` |
 | `SUPABASE_ANON_KEY` | anon / publishable |
 | `SUPABASE_SERVICE_ROLE_KEY` | service role / secret |
 | `GROQ_API_KEY` | new key |
 | `ELEVENLABS_API_KEY` | music |
 | `CRON_SECRET` | 32+ chars (same as `.env`) |
 | `METNO_USER_AGENT` | e.g. `GEO-local-content/0.1 (demo; contact=owner@localhost)` |
-| `CLIP_GENERATOR` | `verda` |
+| `CLIP_GENERATOR` | `verda` (or `fal` + `FAL_KEY`) |
 | `VERDA_COMFY_URL` | optional until next Verda session |
 | `VERDA_PROXY_TOKEN` | optional until next Verda session |
 | `CONTEXT_DEV_API_KEY` | optional |
@@ -43,20 +44,21 @@ Copy from worktree `.env` (do **not** commit). Required:
 
 ## 3. Deploy
 
-Click **Manual Deploy** → latest commit on `feat/local-content-backend`.  
-When live, note the URL: `https://<service>.onrender.com`
+Click **Manual Deploy** → latest commit on **`backend`**.  
+When live, note the URL: `https://startuphackathon-p5nz.onrender.com`
 
 Smoke:
 
 ```bash
-curl -s https://<service>.onrender.com/health
-curl -s -o /dev/null -w "%{http_code}\n" -X POST https://<service>.onrender.com/api/local/daily
+curl -s https://startuphackathon-p5nz.onrender.com/health
+curl -s -o /dev/null -w "%{http_code}\n" -X POST https://startuphackathon-p5nz.onrender.com/api/local/daily
 # expect 401
+curl -s https://startuphackathon-p5nz.onrender.com/api/local/generator/health
 ```
 
 ## 4. Supabase SQL (before cron)
 
-In Supabase SQL editor (once):
+In Supabase SQL editor (once), project matching `SUPABASE_URL`:
 
 1. `sql/2026-12-10_supabase_setup.sql`
 2. `sql/2026-12-10_seed_pho_tampere.sql`
@@ -64,11 +66,10 @@ In Supabase SQL editor (once):
 ## 5. Cron jobs
 
 ```bash
-cd .claude/worktrees/local-content-backend
-BACKEND_URL=https://<service>.onrender.com node --env-file=.env scripts/fill-cron-sql.mjs
+BACKEND_URL=https://startuphackathon-p5nz.onrender.com node --env-file=.env scripts/fill-cron-sql.mjs
 ```
 
-Paste `sql/2026-12-10_cron.filled.sql` into Supabase SQL editor, then:
+Paste `sql/2026-12-10_cron.filled.sql` into Supabase SQL editor (**gitignored — contains `CRON_SECRET`**), then:
 
 ```sql
 select jobname, schedule from cron.job;

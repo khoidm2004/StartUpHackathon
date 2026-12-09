@@ -18,6 +18,14 @@ const BUCKET = "content-assets";
 
 let client: SupabaseClient | null = null;
 
+/** Postgrest errors are plain objects — never `throw error` raw or routes stringify to `[object Object]`. */
+function throwSb(error: { message?: string; code?: string; details?: string; hint?: string } | null): never {
+  const parts = [error?.message, error?.code && `code=${error.code}`, error?.details, error?.hint].filter(
+    Boolean,
+  );
+  throw new Error(parts.join(" | ") || "supabase_error");
+}
+
 export function db(): SupabaseClient {
   if (client) return client;
   const url = process.env.SUPABASE_URL;
@@ -55,7 +63,7 @@ function rowToProfile(row: Record<string, unknown>): BusinessProfile {
 
 export async function companyExists(companyId: string): Promise<boolean> {
   const { data, error } = await db().from("companies").select("id").eq("id", companyId).maybeSingle();
-  if (error) throw error;
+  if (error) throwSb(error);
   return Boolean(data);
 }
 
@@ -65,7 +73,7 @@ export async function getProfile(companyId: string): Promise<BusinessProfile | n
     .select("*")
     .eq("company_id", companyId)
     .maybeSingle();
-  if (error) throw error;
+  if (error) throwSb(error);
   return data ? rowToProfile(data) : null;
 }
 
@@ -92,13 +100,13 @@ export async function upsertProfile(profile: BusinessProfile): Promise<BusinessP
     .upsert(payload, { onConflict: "company_id" })
     .select("*")
     .single();
-  if (error) throw error;
+  if (error) throwSb(error);
   return rowToProfile(data);
 }
 
 export async function listCompleteProfiles(): Promise<BusinessProfile[]> {
   const { data, error } = await db().from("business_profiles").select("*");
-  if (error) throw error;
+  if (error) throwSb(error);
   return (data ?? []).map(rowToProfile).filter(isComplete);
 }
 
@@ -118,7 +126,7 @@ export async function upsertEvents(events: LocalEvent[]): Promise<LocalEvent[]> 
     .from("local_events")
     .upsert(rows, { onConflict: "page_key,url" })
     .select("*");
-  if (error) throw error;
+  if (error) throwSb(error);
   return (data ?? []).map((r) => ({
     id: r.id,
     page_key: r.page_key,
@@ -139,7 +147,7 @@ export async function listUpcomingEvents(from: Date, to: Date): Promise<LocalEve
     .gte("starts_at", from.toISOString())
     .lte("starts_at", to.toISOString())
     .order("starts_at", { ascending: true });
-  if (error) throw error;
+  if (error) throwSb(error);
   return (data ?? []).map((r) => ({
     id: r.id,
     page_key: r.page_key,
@@ -164,7 +172,7 @@ export async function existingIdeaKeys(
     .eq("company_id", companyId)
     .gte("created_at", since)
     .not("dedupe_key", "is", null);
-  if (error) throw error;
+  if (error) throwSb(error);
   return (data ?? [])
     .filter((r) => r.dedupe_key)
     .map((r) => ({
@@ -204,7 +212,7 @@ export async function insertIdeas(drafts: IdeaInsert[]): Promise<ContentIdea[]> 
     .from("content_ideas")
     .upsert(rows, { onConflict: "company_id,dedupe_key", ignoreDuplicates: true })
     .select("*");
-  if (error) throw error;
+  if (error) throwSb(error);
   // upsert ignoreDuplicates may return empty for conflicts — re-fetch by dedupe keys
   if (!data?.length) {
     const keys = drafts.map((d) => d.dedupe_key).filter(Boolean);
@@ -214,7 +222,7 @@ export async function insertIdeas(drafts: IdeaInsert[]): Promise<ContentIdea[]> 
       .select("*")
       .eq("company_id", drafts[0].company_id)
       .in("dedupe_key", keys);
-    if (e2) throw e2;
+    if (e2) throwSb(e2);
     return (existing ?? []).map((r) => ideaFromRow(r, [], null));
   }
   return data.map((r) => ideaFromRow(r, [], null));
@@ -250,7 +258,7 @@ export async function insertRequestedIdea(row: {
     })
     .select("*")
     .single();
-  if (error) throw error;
+  if (error) throwSb(error);
   return ideaFromRow(data, [], null);
 }
 
@@ -282,7 +290,7 @@ export async function insertAssets(rows: AssetInsert[]): Promise<ContentAsset[]>
       })),
     )
     .select("*");
-  if (error) throw error;
+  if (error) throwSb(error);
   return (data ?? []).map(assetFromRow);
 }
 
@@ -303,7 +311,7 @@ export async function updateAsset(
     .eq("id", id)
     .select("*")
     .single();
-  if (error) throw error;
+  if (error) throwSb(error);
   return assetFromRow(data);
 }
 
@@ -317,7 +325,7 @@ export async function listAssets(filter: {
   if (filter.status) q = q.eq("status", filter.status);
   if (filter.kind) q = q.eq("kind", filter.kind);
   const { data, error } = await q.order("created_at", { ascending: true });
-  if (error) throw error;
+  if (error) throwSb(error);
   return (data ?? []).map(assetFromRow);
 }
 
@@ -373,7 +381,7 @@ function ideaFromRow(
 
 export async function getIdea(ideaId: string): Promise<ContentIdea | null> {
   const { data, error } = await db().from("content_ideas").select("*").eq("id", ideaId).maybeSingle();
-  if (error) throw error;
+  if (error) throwSb(error);
   if (!data) return null;
   const assets = await listAssets({ idea_id: ideaId });
   let event: LocalEvent | null = null;
@@ -403,7 +411,7 @@ export async function listIdeas(
   let q = db().from("content_ideas").select("*").eq("company_id", companyId);
   if (!includeExpired) q = q.neq("status", "expired");
   const { data, error } = await q.order("publish_at", { ascending: true });
-  if (error) throw error;
+  if (error) throwSb(error);
   const ideas: ContentIdea[] = [];
   for (const row of data ?? []) {
     const full = await getIdea(String(row.id));
@@ -422,7 +430,7 @@ export async function updateIdea(
   }>,
 ): Promise<ContentIdea> {
   const { error } = await db().from("content_ideas").update(patch).eq("id", id);
-  if (error) throw error;
+  if (error) throwSb(error);
   const idea = await getIdea(id);
   if (!idea) throw new Error("idea missing after update");
   return idea;
@@ -436,7 +444,7 @@ export async function expireIdeas(now: Date): Promise<number> {
     .in("origin", ["ready_made", "evergreen"])
     .lte("expires_at", now.toISOString())
     .select("id");
-  if (error) throw error;
+  if (error) throwSb(error);
   return data?.length ?? 0;
 }
 
@@ -456,7 +464,7 @@ export async function insertScanRun(run: {
     })
     .select("*")
     .single();
-  if (error) throw error;
+  if (error) throwSb(error);
   return {
     id: data.id,
     company_id: data.company_id,
@@ -475,7 +483,7 @@ export async function latestScan(companyId: string): Promise<ScanRun | null> {
     .order("started_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (error) throw error;
+  if (error) throwSb(error);
   if (!data) return null;
   return {
     id: data.id,
@@ -492,19 +500,19 @@ export async function upload(path: string, bytes: Buffer, mime: string): Promise
     contentType: mime,
     upsert: true,
   });
-  if (error) throw error;
+  if (error) throwSb(error);
   return path;
 }
 
 export async function download(path: string): Promise<Buffer> {
   const { data, error } = await db().storage.from(BUCKET).download(path);
-  if (error) throw error;
+  if (error) throwSb(error);
   const ab = await data.arrayBuffer();
   return Buffer.from(ab);
 }
 
 export async function getAsset(id: string): Promise<ContentAsset | null> {
   const { data, error } = await db().from("content_assets").select("*").eq("id", id).maybeSingle();
-  if (error) throw error;
+  if (error) throwSb(error);
   return data ? assetFromRow(data) : null;
 }
