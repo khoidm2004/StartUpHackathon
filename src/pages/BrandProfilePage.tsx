@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { LocalProfileForm } from "../components/LocalProfileForm";
 import type { Company } from "../stores/companyStore";
 import { useCompanyStore } from "../stores/companyStore";
 
@@ -281,6 +282,8 @@ export function BrandProfilePage() {
             </button>
           </div>
         </div>
+
+        {selectedCompanyId && <LocalProfileForm companyId={selectedCompanyId} />}
       </div>
     </>
   );
