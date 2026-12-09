@@ -1,0 +1,41 @@
+# Blueprint for the GEO backend (local-trend-content-pipeline).
+# Connect this repo in Render → apply Blueprint, or create a Web Service manually
+# with the same build/start commands and env vars from design.md.
+services:
+  - type: web
+    name: geo-backend
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    rootDir: backend
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: CLIP_GENERATOR
+        value: verda
+      - key: METNO_USER_AGENT
+        value: GEO-local-content/0.1 (demo; contact=owner@localhost)
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: CRON_SECRET
+        sync: false
+      - key: CONTEXT_DEV_API_KEY
+        sync: false
+      - key: VERDA_COMFY_URL
+        sync: false
+      - key: VERDA_PROXY_TOKEN
+        sync: false
+      - key: FAL_KEY
+        sync: false

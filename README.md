@@ -1,31 +1,38 @@
-## Objective
+# GEO — Startup Hackathon
 
-This web app is part of the Startup Hackathon project and helps SME teams create consistent, multilingual marketing output faster.
+GEO helps SME teams produce consistent, multilingual, brand-aligned marketing content, including ready-to-publish ideas tied to local events and weather (see `specs/local-trend-content-pipeline/`).
 
-Challenge: Build a content generation pipeline that produces GEO-optimized, multilingual, brand-aligned marketing content autonomously for SME companies.
+## Repository layout
 
-## AI Pipeline Overview
+| Path | What | Deploys to |
+|---|---|---|
+| `frontend/` | Vite + React 18 + TypeScript SPA ([frontend/README.md](frontend/README.md)) | Vercel (root `vercel.json` builds `frontend/`; leave Vercel's Root Directory empty) |
+| `backend/` | Express 5 + TypeScript API, Supabase, local content pipeline ([backend/README.md](backend/README.md), [backend/ARCHITECTURE.md](backend/ARCHITECTURE.md)) | Render (`render.yaml`, root directory: `backend`) |
+| `specs/` | Feature specs (requirements, design, tasks) | — |
+| `docs/` | Shared documents (e.g. the Topics API PDF) | — |
+| `render.yaml` | Render Blueprint for the backend | — |
+| `vercel.json` | Vercel build settings for the frontend | — |
 
-The web app connects to a backend AI pipeline with specialized agents:
+The two apps are independent: each has its own `package.json`, lockfile and environment variables.
 
-- Generate Content Agent creates first-pass multilingual marketing content.
-- GEO optimization agents (Summary, Rating, Report) refine, evaluate, and explain output quality.
-- The backend server orchestrates each step and stores outputs in the database for iteration and reuse.
+## Getting started
 
-## How the App Operates
+Frontend:
+```bash
+cd frontend
+npm install
+npm run dev      # Vite dev server
+npm run build    # type-check + production build
+```
 
-1. The dashboard gathers hot topics from cities such as Tampere and Helsinki, then visualizes trends and AI suggestions for new content based on the brand profile.
-2. The app generates multilingual content (email, video script, blog post) aligned with the brand profile, user input, and trending topics.
-3. To view company branding context, navigate to the `Brand Profile` tab.
-4. Users choose target language and content parameters from the dashboard.
-5. The app sends requests to the AI pipeline to generate and GEO-optimize content.
-6. Generated content and quality feedback can be iterated and reused across campaigns.
+Backend:
+```bash
+cd backend
+npm install
+cp .env.example .env   # fill in the keys; never commit .env
+npm run dev      # nodemon on src/server.ts
+npm run build && npm start
+npm test         # unit tests
+```
 
-## Tech Stack
-
-- React 18 + TypeScript
-- Vite
-- React Router
-- Zustand
-- i18next (with browser language detection)
-- Supabase JavaScript client
+The frontend reads `VITE_API_BASE_URL` (backend URL) and the Supabase public keys; the backend holds every secret.
