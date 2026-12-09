@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { RequestIdeaForm } from "../components/RequestIdeaForm";
+import { RequestIdeaForm } from "./RequestIdeaForm";
 import {
   fetchGeneratorHealth,
   fetchIdeas,
@@ -16,6 +16,7 @@ import type {
   Format,
   IdeaStatus,
   Lang,
+  Origin,
   ScanRun,
 } from "../types/localContent";
 
@@ -390,7 +391,21 @@ function IdeaCard({
   );
 }
 
-export function IdeasPage() {
+type IdeasBoardProps = {
+  origins: Origin[];
+  titleKey: string;
+  emptyKey: string;
+  showScan?: boolean;
+  showRequest?: boolean;
+};
+
+export function IdeasBoard({
+  origins,
+  titleKey,
+  emptyKey,
+  showScan = false,
+  showRequest = false,
+}: IdeasBoardProps) {
   const { t, i18n } = useTranslation();
   const uiLang: Lang = i18n.language?.startsWith("fi") ? "fi" : "en";
   const { companies, loading: companiesLoading, error: companiesError, fetchCompanies } =
@@ -403,7 +418,11 @@ export function IdeasPage() {
   const [loading, setLoading] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showRequest, setShowRequest] = useState(false);
+
+  const scoped = useMemo(
+    () => ideas.filter((i) => origins.includes(i.origin)),
+    [ideas, origins],
+  );
 
   useEffect(() => {
     void fetchCompanies();
@@ -439,19 +458,19 @@ export function IdeasPage() {
   }, [companyId, refresh]);
 
   useEffect(() => {
-    if (!companyId || !hasPendingAssets(ideas)) return;
+    if (!companyId || !hasPendingAssets(scoped)) return;
     const timer = window.setInterval(() => {
       void refresh(companyId);
     }, 10_000);
     return () => window.clearInterval(timer);
-  }, [companyId, ideas, refresh]);
+  }, [companyId, scoped, refresh]);
 
   const filtered = useMemo(() => {
-    const list = statusTab === "all" ? ideas : ideas.filter((i) => i.status === statusTab);
+    const list = statusTab === "all" ? scoped : scoped.filter((i) => i.status === statusTab);
     const byFormat: Record<Format, ContentIdea[]> = { brief: [], post: [], video: [] };
     for (const idea of list) byFormat[idea.format].push(idea);
     return byFormat;
-  }, [ideas, statusTab]);
+  }, [scoped, statusTab]);
 
   const onScan = async () => {
     if (!companyId) return;
@@ -479,33 +498,20 @@ export function IdeasPage() {
   };
 
   return (
-    <>
-      <div className="page__header">
-        <div>
-          <h1 className="page__title">{t("pages.ideas.title")}</h1>
-          <p className="page__subtitle">{t("pages.ideas.subtitle")}</p>
+    <div style={{ display: "flex", flexDirection: "column", gap: 20, maxWidth: 960 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <h2 style={{ fontFamily: "var(--font-serif)", fontSize: 24, margin: 0 }}>{t(titleKey)}</h2>
+          {showScan && (
+            <button
+              type="button"
+              className="btn btn--secondary"
+              disabled={!companyId || scanning}
+              onClick={() => void onScan()}
+            >
+              {scanning ? t("pages.ideas.scanning") : t("pages.ideas.scanNow")}
+            </button>
+          )}
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button
-            type="button"
-            className="btn btn--secondary"
-            disabled={!companyId || scanning}
-            onClick={() => void onScan()}
-          >
-            {scanning ? t("pages.ideas.scanning") : t("pages.ideas.scanNow")}
-          </button>
-          <button
-            type="button"
-            className="btn btn--primary"
-            disabled={!companyId}
-            onClick={() => setShowRequest((v) => !v)}
-          >
-            {t("pages.ideas.requestIdea")}
-          </button>
-        </div>
-      </div>
-
-      <div style={{ display: "flex", flexDirection: "column", gap: 20, maxWidth: 960 }}>
         <div className="card" style={{ padding: 16 }}>
           {companiesLoading && (
             <p style={{ margin: 0, fontSize: 14, color: "var(--olive-gray)" }}>
@@ -555,7 +561,7 @@ export function IdeasPage() {
                   : t("pages.ideas.generatorDown")
                 : t("pages.ideas.generatorUnknown")}
             </span>
-            {scan && (
+            {showScan && scan && (
               <span style={{ color: "var(--olive-gray)" }}>
                 {t("pages.ideas.lastScan", {
                   when: formatLocal(scan.started_at),
@@ -565,7 +571,7 @@ export function IdeasPage() {
             )}
           </div>
 
-          {scan && (
+          {showScan && scan && (
             <div style={{ marginTop: 12, fontSize: 13, color: "var(--olive-gray)" }}>
               <div>{t("pages.ideas.eventsPerPage")}</div>
               <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
@@ -594,7 +600,6 @@ export function IdeasPage() {
             companyId={companyId}
             onCreated={(idea) => {
               upsertIdea(idea);
-              setShowRequest(false);
               setStatusTab("proposed");
             }}
           />
@@ -652,10 +657,9 @@ export function IdeasPage() {
           filtered.post.length === 0 &&
           filtered.video.length === 0 && (
             <p style={{ margin: 0, fontSize: 14, color: "var(--olive-gray)" }}>
-              {t("pages.ideas.empty")}
+              {t(emptyKey)}
             </p>
           )}
-      </div>
-    </>
+    </div>
   );
 }
