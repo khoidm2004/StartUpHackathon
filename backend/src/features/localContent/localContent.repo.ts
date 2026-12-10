@@ -11,6 +11,7 @@ import type {
   LocalEvent,
   Offer,
   ScanRun,
+  Trend,
   WeatherCondition,
 } from "./localContent.types.js";
 
@@ -65,6 +66,12 @@ export async function companyExists(companyId: string): Promise<boolean> {
   const { data, error } = await db().from("companies").select("id").eq("id", companyId).maybeSingle();
   if (error) throwSb(error);
   return Boolean(data);
+}
+
+export async function getCompanyName(companyId: string): Promise<string> {
+  const { data, error } = await db().from("companies").select("company_name").eq("id", companyId).maybeSingle();
+  if (error) throwSb(error);
+  return String(data?.company_name ?? "");
 }
 
 export async function getProfile(companyId: string): Promise<BusinessProfile | null> {
@@ -186,7 +193,6 @@ export type IdeaInsert = Draft & {
   company_id: string;
   offer: Offer;
   cta: Record<Lang, string>;
-  video_seconds: 30 | 60 | 90 | null;
   description?: string | null;
 };
 
@@ -202,7 +208,6 @@ export async function insertIdeas(drafts: IdeaInsert[]): Promise<ContentIdea[]> 
     offer: d.offer,
     cta: d.cta,
     description: d.description ?? null,
-    video_seconds: d.video_seconds,
     publish_at: d.publish_at,
     expires_at: d.expires_at,
     dedupe_key: d.dedupe_key,
@@ -235,7 +240,6 @@ export async function insertRequestedIdea(row: {
   offer: Offer;
   cta: Record<Lang, string>;
   event_id: string | null;
-  video_seconds: 30 | 60 | 90 | null;
   publish_at: string;
 }): Promise<ContentIdea> {
   const { data, error } = await db()
@@ -250,7 +254,6 @@ export async function insertRequestedIdea(row: {
       offer: row.offer,
       cta: row.cta,
       description: row.description,
-      video_seconds: row.video_seconds,
       publish_at: row.publish_at,
       expires_at: null,
       dedupe_key: null,
@@ -366,7 +369,7 @@ function ideaFromRow(
     offer: r.offer as Offer,
     cta: r.cta as Record<Lang, string>,
     description: (r.description as string | null) ?? null,
-    video_seconds: (r.video_seconds as 30 | 60 | 90 | null) ?? null,
+    trend: (r.trend as ContentIdea["trend"]) ?? null,
     publish_at: String(r.publish_at),
     expires_at: (r.expires_at as string | null) ?? null,
     dedupe_key: (r.dedupe_key as string | null) ?? null,
@@ -408,7 +411,7 @@ export async function listIdeas(
   companyId: string,
   includeExpired: boolean,
 ): Promise<ContentIdea[]> {
-  let q = db().from("content_ideas").select("*").eq("company_id", companyId);
+  let q = db().from("content_ideas").select("*").eq("company_id", companyId).or("format.eq.post,and(format.eq.video,video_seconds.is.null)"); // hide legacy Briefs and rendered videos (R8.4)
   if (!includeExpired) q = q.neq("status", "expired");
   const { data, error } = await q.order("publish_at", { ascending: true });
   if (error) throwSb(error);
@@ -495,24 +498,35 @@ export async function latestScan(companyId: string): Promise<ScanRun | null> {
   };
 }
 
-export async function upload(path: string, bytes: Buffer, mime: string): Promise<string> {
-  const { error } = await db().storage.from(BUCKET).upload(path, bytes, {
-    contentType: mime,
-    upsert: true,
-  });
-  if (error) throwSb(error);
-  return path;
-}
-
-export async function download(path: string): Promise<Buffer> {
-  const { data, error } = await db().storage.from(BUCKET).download(path);
-  if (error) throwSb(error);
-  const ab = await data.arrayBuffer();
-  return Buffer.from(ab);
-}
-
 export async function getAsset(id: string): Promise<ContentAsset | null> {
   const { data, error } = await db().from("content_assets").select("*").eq("id", id).maybeSingle();
   if (error) throwSb(error);
   return data ? assetFromRow(data) : null;
+}
+
+/** Atomically count one generation for (ipHash, day); false when the limit is already reached. */
+export async function consumeGenerationQuota(ipHash: string, day: string, limit: number): Promise<boolean> {
+  const { data, error } = await db().rpc("consume_generation_quota", { p_ip_hash: ipHash, p_day: day, p_limit: limit });
+  if (error) throwSb(error);
+  return data === true;
+}
+
+export async function setIdeaTrend(id: string, trend: Omit<Trend, "note">): Promise<void> {
+  const { error } = await db().from("content_ideas").update({ trend }).eq("id", id);
+  if (error) throwSb(error);
+}
+
+export async function getTrendSnapshot(day: string): Promise<Trend[] | null> {
+  const { data, error } = await db().from("trend_snapshots").select("trends").eq("day", day).maybeSingle();
+  if (error) throwSb(error);
+  return (data?.trends as Trend[] | undefined) ?? null;
+}
+
+/** Upsert today's Trends; drop snapshots older than 30 days (YouTube API data retention). */
+export async function saveTrendSnapshot(day: string, trends: Trend[]): Promise<void> {
+  const { error } = await db().from("trend_snapshots").upsert({ day, trends }, { onConflict: "day" });
+  if (error) throwSb(error);
+  const cutoff = new Date(Date.parse(`${day}T00:00:00Z`) - 30 * 864e5).toISOString().slice(0, 10);
+  const { error: e2 } = await db().from("trend_snapshots").delete().lt("day", cutoff);
+  if (e2) throwSb(e2);
 }

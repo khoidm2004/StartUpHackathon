@@ -34,14 +34,10 @@ Copy from worktree `.env` (do **not** commit). Required:
 | `SUPABASE_ANON_KEY` | anon / publishable |
 | `SUPABASE_SERVICE_ROLE_KEY` | service role / secret |
 | `GROQ_API_KEY` | new key |
-| `ELEVENLABS_API_KEY` | music |
 | `CRON_SECRET` | 32+ chars (same as `.env`) |
 | `METNO_USER_AGENT` | e.g. `GEO-local-content/0.1 (demo; contact=owner@localhost)` |
-| `CLIP_GENERATOR` | `verda` (or `fal` + `FAL_KEY`) |
-| `VERDA_COMFY_URL` | optional until next Verda session |
-| `VERDA_PROXY_TOKEN` | optional until next Verda session |
 | `CONTEXT_DEV_API_KEY` | optional |
-| `FAL_KEY` | only if fal fallback |
+| `YOUTUBE_API_KEY` | optional; YouTube FI Trends for Video Ideas |
 
 ## 3. Deploy
 
@@ -54,7 +50,6 @@ Smoke:
 curl -s https://startuphackathon-p5nz.onrender.com/health
 curl -s -o /dev/null -w "%{http_code}\n" -X POST https://startuphackathon-p5nz.onrender.com/api/local/daily
 # expect 401
-curl -s https://startuphackathon-p5nz.onrender.com/api/local/generator/health
 ```
 
 ## 4. Supabase SQL (before cron)
@@ -63,6 +58,7 @@ In Supabase SQL editor (once), project matching `SUPABASE_URL`:
 
 1. `sql/2026-12-10_supabase_setup.sql`
 2. `sql/2026-12-10_seed_pho_tampere.sql`
+3. `sql/2026-12-11_quota_cleanup.sql`
 
 ## 5. Cron jobs
 
@@ -76,4 +72,4 @@ Paste `sql/2026-12-10_cron.filled.sql` into Supabase SQL editor (**gitignored â€
 select jobname, schedule from cron.job;
 ```
 
-Expect `geo-daily` and `geo-run-pending`.
+Expect `geo-daily` only.

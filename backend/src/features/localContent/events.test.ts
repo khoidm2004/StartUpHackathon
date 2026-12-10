@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EVENT_PAGES } from "./localContent.config.js";
-import { trimLiigaRows, validateExtracted } from "./events.js";
+import { topEvents, trimLiigaRows, validateExtracted } from "./events.js";
 
 const ILVES_PAGE = EVENT_PAGES[0];
 const GAME_URL =
@@ -171,4 +171,23 @@ test("trimLiigaRows keeps in-window rows", () => {
   const out = trimLiigaRows(md, from, to);
   assert.match(out, /15\.12\./);
   assert.doesNotMatch(out, /30\.1\./);
+});
+
+test("topEvents: soonest first, deduplicated, capped", () => {
+  const ev = (url: string, starts_at: string, venue_name: string | null = "Nokia Arena") => ({
+    page_key: "x", url, title: url, category: "sports" as const, starts_at, ends_at: null, venue_name,
+    fetched_at: "2026-12-10T00:00:00.000Z",
+  });
+  const list = [
+    ev("c", "2026-12-14T17:00:00.000Z"),
+    ev("a", "2026-12-12T17:00:00.000Z"),
+    ev("a", "2026-12-12T17:00:00.000Z"), // same link (derby on both Liiga pages)
+    ev("a-arena", "2026-12-12T17:00:00.000Z"), // same venue + start (Nokia Arena page)
+    ev("b", "2026-12-13T17:00:00.000Z", "Tampere-talo"),
+    ev("d", "2026-12-15T17:00:00.000Z", null),
+    ev("e", "2026-12-16T17:00:00.000Z", null),
+    ev("f", "2026-12-17T17:00:00.000Z"),
+  ];
+  assert.deepEqual(topEvents(list, 5).map((e) => e.url), ["a", "b", "c", "d", "e"]);
+  assert.equal(topEvents([], 5).length, 0);
 });

@@ -191,3 +191,17 @@ export function validateExtracted(
 
   return { events: kept, dropped, suspect: false };
 }
+/** Top n upcoming Events, soonest first; a repeat = same link, or same venue + start (R2.2). */
+export function topEvents(events: LocalEvent[], n: number): LocalEvent[] {
+  const seen = new Set<string>();
+  const out: LocalEvent[] = [];
+  for (const e of [...events].sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))) {
+    const slot = e.venue_name ? `${e.venue_name}|${Date.parse(e.starts_at)}` : null;
+    if (seen.has(e.url) || (slot && seen.has(slot))) continue;
+    seen.add(e.url);
+    if (slot) seen.add(slot);
+    out.push(e);
+    if (out.length === n) break;
+  }
+  return out;
+}

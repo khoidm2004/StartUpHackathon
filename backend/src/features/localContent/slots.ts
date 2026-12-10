@@ -15,8 +15,6 @@ export type Draft = {
   weather: WeatherCondition | null;
 };
 
-const FORMAT_ORDER: Format[] = ["video", "post", "brief"];
-
 type Existing = { format: Format; dedupe_key: string; created_at: string };
 
 function isDedupeBlocked(existing: Existing[], dedupe: string, now: Date): boolean {
@@ -73,12 +71,13 @@ export function fillSlots(
   matches: Match[],
   existing: Existing[],
   now: Date,
+  slots: Record<Format, number> = SLOTS,
 ): Draft[] {
   const drafts: Draft[] = [];
   const tz = p.timezone;
 
-  for (const format of FORMAT_ORDER) {
-    const cap = SLOTS[format];
+  for (const format of Object.keys(slots) as Format[]) {
+    const cap = slots[format];
     const alreadyToday = ideasTodayForFormat(existing, format, now, tz);
     if (alreadyToday >= cap) continue;
 
@@ -103,13 +102,7 @@ export function fillSlots(
       filled++;
     }
 
-    const withPhoto = p.offerings.filter((o) => o.photo_path !== null);
-    const pool =
-      format === "brief"
-        ? [...p.offerings]
-        : withPhoto.length > 0
-          ? withPhoto
-          : [...p.offerings];
+    const pool = [...p.offerings]; // text-only ideas need no photo (D6)
 
     pool.sort(
       (a, b) =>

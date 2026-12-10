@@ -25,55 +25,44 @@ function match(key: string): Match {
   };
 }
 
-test("2 matches → 6 ready-made ideas", () => {
+test("2 matches → 3 posts + 3 video ideas (2 ready-made + 1 evergreen each)", () => {
   const drafts = fillSlots(demoProfile, [match("a"), match("b")], [], now);
   assert.equal(drafts.length, 6);
-  assert.equal(drafts.filter((d) => d.format === "video").length, 2);
-  assert.equal(drafts.filter((d) => d.format === "post").length, 2);
-  assert.equal(drafts.filter((d) => d.format === "brief").length, 2);
-  assert.ok(drafts.every((d) => d.origin === "ready_made"));
+  for (const f of ["post", "video"] as const) {
+    const g = drafts.filter((d) => d.format === f);
+    assert.equal(g.length, 3);
+    assert.equal(g.filter((d) => d.origin === "ready_made").length, 2);
+    assert.equal(g.filter((d) => d.origin === "evergreen").length, 1);
+  }
 });
 
-test("0 matches → 6 evergreen with photos for post/video", () => {
-  const drafts = fillSlots(demoProfile, [], [], now);
+test("0 matches → 6 evergreen, photos not required", () => {
+  const noPhotos = { ...demoProfile, offerings: demoProfile.offerings.map((o) => ({ ...o, photo_path: null })) };
+  const drafts = fillSlots(noPhotos, [], [], now);
   assert.equal(drafts.length, 6);
-  const posts = drafts.filter((d) => d.format === "post");
-  assert.ok(posts.every((d) => d.dedupe_key.includes("pho-bo") || d.dedupe_key.includes("banh-mi") || d.dedupe_key.includes("pre-game-combo") || d.dedupe_key.includes("bun-cha")));
+  assert.ok(drafts.every((d) => d.origin === "evergreen"));
+});
+
+test("slot mix is one constant", () => {
+  const drafts = fillSlots(demoProfile, [], [], now, { post: 1, video: 0 });
+  assert.equal(drafts.length, 1);
+  assert.equal(drafts[0].format, "post");
 });
 
 test("second run with existing dedupe keys → 0", () => {
   const first = fillSlots(demoProfile, [match("a"), match("b")], [], now);
-  const existing = first.map((d) => ({
-    format: d.format,
-    dedupe_key: d.dedupe_key,
-    created_at: now.toISOString(),
-  }));
-  const second = fillSlots(demoProfile, [match("a"), match("b")], existing, now);
-  assert.equal(second.length, 0);
+  const existing = first.map((d) => ({ format: d.format, dedupe_key: d.dedupe_key, created_at: now.toISOString() }));
+  assert.equal(fillSlots(demoProfile, [match("a"), match("b")], existing, now).length, 0);
 });
 
 test("evergreen used 3 days ago skipped", () => {
-  const threeDaysAgo = new Date(now.getTime() - 3 * 24 * 3600_000).toISOString();
-  const existing = [
-    {
-      format: "video" as const,
-      dedupe_key: "video:evergreen:pho-bo",
-      created_at: threeDaysAgo,
-    },
-  ];
-  const drafts = fillSlots(demoProfile, [], existing, now);
-  assert.ok(!drafts.some((d) => d.dedupe_key === "video:evergreen:pho-bo"));
+  const at = new Date(now.getTime() - 3 * 24 * 3600_000).toISOString();
+  const existing = [{ format: "post" as const, dedupe_key: "post:evergreen:pho-bo", created_at: at }];
+  assert.ok(!fillSlots(demoProfile, [], existing, now).some((d) => d.dedupe_key === "post:evergreen:pho-bo"));
 });
 
 test("evergreen used 8 days ago allowed", () => {
-  const eightDaysAgo = new Date(now.getTime() - 8 * 24 * 3600_000).toISOString();
-  const existing = [
-    {
-      format: "video" as const,
-      dedupe_key: "video:evergreen:pho-bo",
-      created_at: eightDaysAgo,
-    },
-  ];
-  const drafts = fillSlots(demoProfile, [], existing, now);
-  assert.ok(drafts.some((d) => d.dedupe_key === "video:evergreen:pho-bo"));
+  const at = new Date(now.getTime() - 8 * 24 * 3600_000).toISOString();
+  const existing = [{ format: "post" as const, dedupe_key: "post:evergreen:pho-bo", created_at: at }];
+  assert.ok(fillSlots(demoProfile, [], existing, now).some((d) => d.dedupe_key === "post:evergreen:pho-bo"));
 });

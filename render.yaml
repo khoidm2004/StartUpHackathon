@@ -15,8 +15,6 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      - key: CLIP_GENERATOR
-        value: verda
       - key: METNO_USER_AGENT
         value: GEO-local-content/0.1 (demo; contact=owner@localhost)
       - key: SUPABASE_URL
@@ -27,15 +25,9 @@ services:
         sync: false
       - key: GROQ_API_KEY
         sync: false
-      - key: ELEVENLABS_API_KEY
-        sync: false
       - key: CRON_SECRET
         sync: false
       - key: CONTEXT_DEV_API_KEY
         sync: false
-      - key: VERDA_COMFY_URL
-        sync: false
-      - key: VERDA_PROXY_TOKEN
-        sync: false
-      - key: FAL_KEY
+      - key: YOUTUBE_API_KEY
         sync: false
