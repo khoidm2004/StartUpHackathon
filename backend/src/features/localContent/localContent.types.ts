@@ -43,11 +43,13 @@ export type LocalEvent = {
 };
 export type WeatherCondition = { date: string; min_temp_c: number; precip_mm: number }; // date = YYYY-MM-DD local
 export type TriggerType = "pre_game" | "late_night" | "cozy_weather";
-export type Format = "brief" | "post" | "video";
+/** A short-video format/hook offered to Video Ideas (D19); note = extra prompt-only context (views, tags). */
+export type Trend = { label: string; source: "evergreen" | "youtube_fi"; ref?: string; note?: string };
+export type Format = "post" | "video"; // "video" = Video Idea, text only (D17)
 export type Origin = "ready_made" | "evergreen" | "requested";
 export type Offer = { offering_ids: string[]; text: Record<Lang, string> }; // e.g. "Bánh mì + cà phê sữa đá 13,90 €"
 export type IdeaStatus = "proposed" | "approved" | "rejected" | "published" | "expired";
-export type AssetKind = "brief" | "caption" | "post_image" | "clip" | "music" | "film";
+export type AssetKind = "brief" | "caption"; // "brief" = Video Idea text (D17)
 export type AssetStatus = "pending" | "waiting_generator" | "ready" | "failed";
 export type ContentAsset = {
   id: string;
@@ -77,7 +79,7 @@ export type ContentIdea = {
   offer: Offer;
   cta: Record<Lang, string>;
   description: string | null;
-  video_seconds: 30 | 60 | 90 | null;
+  trend: Omit<Trend, "note"> | null; // Trend a Video Idea used (R7.6)
   publish_at: string;
   expires_at: string | null;
   dedupe_key: string | null;

@@ -58,20 +58,23 @@
   "pages": {
     "dashboard": {
       "title": "Dashboard",
-      "subtitle": "Today's ready-made local content: briefs, posts and videos tied to what's happening in Tampere, ready to review and post.",
+      "subtitle": "Today in Tampere: the top upcoming events, 3 ready-made posts and 3 video ideas for your restaurant.",
       "newContent": "New content",
       "cityLabel": "City",
       "cities": {
         "tampere": "Tampere"
       },
-      "readyTitle": "Ready-made content",
-      "readyEmpty": "No ready-made content in this tab yet. Run Scan now to prepare today's ideas."
+      "readyTitle": "Today's ready-made content",
+      "readyEmpty": "Nothing ready yet. New posts and video ideas are made every morning.",
+      "topEventsTitle": "Top events in Tampere",
+      "topEventsLoading": "Loading events…",
+      "topEventsEmpty": "No upcoming events found yet. Events are collected every morning."
     },
     "generator": {
       "title": "Content Generator",
-      "subtitle": "Make content on request: ask for a local brief, post or video, or draft free-form copy in English and Finnish.",
+      "subtitle": "Make a post or a video idea from your own description. GEO uses your Brand Profile for prices, address and opening hours.",
       "requestedTitle": "Your requested content",
-      "requestedEmpty": "No requested content in this tab yet. Use the form above to request a brief, post or video.",
+      "requestedEmpty": "No content in this tab yet. Use the form above to make a post or a video idea.",
       "whatCreate": "What should we create?",
       "industry": "Business type / industry",
       "selectIndustry": "Select industry…",
@@ -247,11 +250,13 @@
       "eventsPerPage": "Events per schedule page",
       "warnings": "Warnings",
       "statusTabs": "Idea status",
-      "tabs": { "all": "All" },
+      "tabs": {
+        "all": "All"
+      },
       "formats": {
         "brief": "Brief",
         "post": "Post",
-        "video": "Video"
+        "video": "Video idea"
       },
       "origins": {
         "ready_made": "Ready-made",
@@ -291,19 +296,28 @@
       "publishedUrl": "Published URL",
       "markPublished": "Mark as published",
       "request": {
-        "title": "Request an idea",
-        "lead": "Describe what you want. Optionally attach a local signal and choose video length.",
-        "format": "Format",
-        "description": "Description",
+        "title": "Create content",
+        "lead": "Describe what you want to promote. You can attach one of the top events.",
+        "format": "Type",
+        "description": "What you want",
         "descriptionPh": "e.g. promote our bún chả lunch",
         "descriptionError": "Description must be 1–500 characters.",
-        "signal": "Signal (optional)",
-        "noSignal": "No signal",
-        "signalHint": "Events from the latest scan / next 14 days.",
+        "signal": "Top event (optional)",
+        "noSignal": "No event",
+        "signalHint": "The next 5 upcoming events in Tampere.",
         "videoLength": "Video length",
-        "submit": "Create idea",
-        "submitting": "Creating…"
-      }
+        "submit": "Generate",
+        "submitting": "Generating…",
+        "language": "Language",
+        "langFi": "Finnish",
+        "langEn": "English",
+        "limitHint": "You can generate 3 times per day."
+      },
+      "videoIdea": "Video idea",
+      "trendLabel": "Trend:",
+      "inspiredBy": "Inspired by:",
+      "sourceEvergreen": "evergreen",
+      "sourceYoutube": "YouTube FI"
     },
     "analytics": {
       "title": "Analytics & GEO Insights",

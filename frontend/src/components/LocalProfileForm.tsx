@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  fetchProfile,
-  saveProfile,
-  uploadOfferingPhoto,
-} from "../lib/localContentApi";
+import { fetchProfile, saveProfile } from "../lib/localContentApi";
 import type {
   BrandVoice,
   BusinessProfile,
@@ -85,7 +81,6 @@ export function LocalProfileForm({ companyId }: Props) {
   const [profile, setProfile] = useState<BusinessProfile>(() => defaultProfile(companyId));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [uploadingId, setUploadingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [audienceText, setAudienceText] = useState("");
@@ -214,30 +209,6 @@ export function LocalProfileForm({ companyId }: Props) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setSaving(false);
-    }
-  };
-
-  const onUploadPhoto = async (index: number, file: File | null) => {
-    if (!file) return;
-    const offering = profile.offerings[index];
-    if (!offering?.id.trim()) {
-      setError(t("pages.brand.local.photoNeedsId"));
-      return;
-    }
-    setUploadingId(offering.id);
-    setError(null);
-    try {
-      const result = await uploadOfferingPhoto(
-        companyId,
-        offering.id.trim(),
-        file,
-        offering.photo_source_url,
-      );
-      updateOffering(index, { photo_path: result.photo_path });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setUploadingId(null);
     }
   };
 
@@ -593,42 +564,7 @@ export function LocalProfileForm({ companyId }: Props) {
                   </div>
                 </div>
 
-                <div className="field">
-                  <label className="field__label">{t("pages.brand.local.photoSource")}</label>
-                  <input
-                    className="input"
-                    value={offering.photo_source_url ?? ""}
-                    onChange={(e) =>
-                      updateOffering(index, {
-                        photo_source_url: e.target.value.trim() ? e.target.value.trim() : null,
-                      })
-                    }
-                    placeholder="https://"
-                  />
-                  <span className="field__hint">{t("pages.brand.local.photoSourceHint")}</span>
-                </div>
-
                 <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-                  <label className="btn btn--secondary btn--sm" style={{ cursor: "pointer" }}>
-                    {uploadingId === offering.id
-                      ? t("pages.brand.local.uploading")
-                      : t("pages.brand.local.uploadPhoto")}
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      hidden
-                      onChange={(e) => {
-                        const file = e.target.files?.[0] ?? null;
-                        void onUploadPhoto(index, file);
-                        e.target.value = "";
-                      }}
-                    />
-                  </label>
-                  {offering.photo_path && (
-                    <span style={{ fontSize: 13, color: "var(--olive-gray)" }}>
-                      {t("pages.brand.local.photoSaved")}: {offering.photo_path}
-                    </span>
-                  )}
                   {profile.offerings.length > 1 && (
                     <button
                       type="button"

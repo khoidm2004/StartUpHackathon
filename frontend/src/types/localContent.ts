@@ -43,11 +43,11 @@ export type LocalEvent = {
 };
 export type WeatherCondition = { date: string; min_temp_c: number; precip_mm: number }; // date = YYYY-MM-DD local
 export type TriggerType = "pre_game" | "late_night" | "cozy_weather";
-export type Format = "brief" | "post" | "video";
+export type Format = "post" | "video"; // "video" = Video Idea, text only
 export type Origin = "ready_made" | "evergreen" | "requested";
 export type Offer = { offering_ids: string[]; text: Record<Lang, string> };
 export type IdeaStatus = "proposed" | "approved" | "rejected" | "published" | "expired";
-export type AssetKind = "brief" | "caption" | "post_image" | "clip" | "music" | "film";
+export type AssetKind = "brief" | "caption"; // "brief" = Video Idea text
 export type AssetStatus = "pending" | "waiting_generator" | "ready" | "failed";
 export type ContentAsset = {
   id: string;
@@ -77,7 +77,7 @@ export type ContentIdea = {
   offer: Offer;
   cta: Record<Lang, string>;
   description: string | null;
-  video_seconds: 30 | 60 | 90 | null;
+  trend: { label: string; source: "evergreen" | "youtube_fi"; ref?: string } | null;
   publish_at: string;
   expires_at: string | null;
   dedupe_key: string | null;
@@ -88,21 +88,12 @@ export type ContentIdea = {
   assets: ContentAsset[];
   event: LocalEvent | null;
 };
-export type ScanRun = {
-  id: string;
-  company_id: string;
-  started_at: string;
-  events_per_page: Record<string, number>;
-  warnings: string[];
-  ideas_created: number;
-};
-
 export type ReviewAction = "approve" | "reject" | "edit_text" | "publish";
 
 export type RequestIdeaBody = {
   company_id: string;
   format: Format;
+  language: Lang;
   description: string;
   event_id?: string;
-  video_seconds?: 30 | 60 | 90;
 };

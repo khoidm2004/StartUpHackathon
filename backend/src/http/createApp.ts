@@ -16,6 +16,9 @@ const allowedOrigins = ["http://localhost:3000", "http://localhost:5174", "http:
 
 export function createApp() {
   const app = express();
+  // Render's proxy appends the connecting IP to X-Forwarded-For and keeps client-sent entries,
+  // so trust exactly 1 hop (right-most entry); `true` would trust a spoofable left-most value (D11).
+  app.set("trust proxy", 1);
 
   app.use(
     cors({

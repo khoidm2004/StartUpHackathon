@@ -1,4 +1,4 @@
-import { CAPTION_MAX_CHARS } from "./localContent.config.js";
+import { CAPTION_MAX_CHARS, VIDEO_IDEA_MAX_CHARS } from "./localContent.config.js";
 import { HttpError } from "./httpError.js";
 import * as repo from "./localContent.repo.js";
 import type { ContentIdea } from "./localContent.types.js";
@@ -35,12 +35,13 @@ export async function reviewIdea(ideaId: string, body: ReviewBody): Promise<Cont
       throw new HttpError(400, "asset_id and text required");
     }
     const text = body.text.trim();
-    if (text.length < 1 || text.length > CAPTION_MAX_CHARS) {
-      throw new HttpError(400, "text length");
-    }
     const asset = idea.assets.find((a) => a.id === body.asset_id);
     if (!asset || (asset.kind !== "caption" && asset.kind !== "brief")) {
       throw new HttpError(400, "invalid asset");
+    }
+    const max = asset.kind === "brief" ? VIDEO_IDEA_MAX_CHARS : CAPTION_MAX_CHARS;
+    if (text.length < 1 || text.length > max) {
+      throw new HttpError(400, "text length");
     }
     const profile = await repo.getProfile(idea.company_id);
     if (!profile) throw new HttpError(404, "profile_not_found");

@@ -1,9 +1,4 @@
-import {
-  COST_USD,
-  EVENT_PAGES,
-  LOOKAHEAD_DAYS,
-  MODELS,
-} from "./localContent.config.js";
+import { COST_USD, EVENT_PAGES, LOOKAHEAD_DAYS, MODELS, READY_MADE_LANGS } from "./localContent.config.js";
 import { scrapeMarkdown } from "./clients/contextdev.js";
 import { chatJson } from "./clients/groq.js";
 import { fetchForecast } from "./clients/metno.js";
@@ -29,6 +24,7 @@ import { buildCta, buildOffer } from "./offer.js";
 import { isComplete } from "./profile.schema.js";
 import { fillSlots } from "./slots.js";
 import { matchTriggers } from "./triggers.js";
+import { getTrends } from "./trends.js";
 import { toWeatherConditions } from "./weather.js";
 
 function evergreenSeed(dedupe: string): string | undefined {
@@ -36,58 +32,19 @@ function evergreenSeed(dedupe: string): string | undefined {
   return i >= 0 ? dedupe.slice(i + ":evergreen:".length) : undefined;
 }
 
-function assetMeta(kind: AssetKind): { provider: string; model: string; est: number } {
-  switch (kind) {
-    case "brief":
-    case "caption":
-      return { provider: "groq", model: MODELS.text, est: COST_USD.text };
-    case "post_image":
-      return { provider: "sharp", model: "overlay", est: 0 };
-    case "music":
-      return { provider: "elevenlabs", model: MODELS.music, est: COST_USD.musicPer30s };
-    case "clip":
-      return {
-        provider: process.env.CLIP_GENERATOR === "fal" ? "fal" : "verda",
-        model: MODELS.clip,
-        est: process.env.CLIP_GENERATOR === "fal" ? COST_USD.clipFal : COST_USD.clipVerda,
-      };
-    case "film":
-      return { provider: "ffmpeg", model: "assemble", est: 0 };
-  }
-}
-
-export async function createAssetsForIdea(
-  idea: ContentIdea,
-  languages: Lang[],
-): Promise<void> {
-  const rows: repo.AssetInsert[] = [];
-  const push = (kind: AssetKind, language: Lang | null, seq = 0) => {
-    const m = assetMeta(kind);
-    rows.push({
+export async function createAssetsForIdea(idea: ContentIdea, languages: Lang[]): Promise<void> {
+  const kind: AssetKind = idea.format === "post" ? "caption" : "brief"; // "brief" = Video Idea text (D17)
+  await repo.insertAssets(
+    languages.map((language) => ({
       idea_id: idea.id,
       kind,
       language,
-      seq,
-      provider: m.provider,
-      model: m.model,
-      est_cost_usd: m.est,
-    });
-  };
-
-  if (idea.format === "brief") {
-    for (const lang of languages) push("brief", lang);
-  } else if (idea.format === "post") {
-    for (const lang of languages) push("caption", lang);
-    push("post_image", null);
-  } else {
-    for (const lang of languages) push("caption", lang);
-    push("music", null);
-    const seconds = idea.video_seconds ?? 30;
-    const n = seconds / 10;
-    for (let seq = 0; seq < n; seq++) push("clip", null, seq);
-    push("film", null);
-  }
-  await repo.insertAssets(rows);
+      seq: 0,
+      provider: "groq",
+      model: MODELS.text,
+      est_cost_usd: COST_USD.text,
+    })),
+  );
 }
 
 export async function refreshSignals(p: BusinessProfile): Promise<{
@@ -155,12 +112,6 @@ export async function refreshSignals(p: BusinessProfile): Promise<{
   return { events: stored, weather, events_per_page, warnings };
 }
 
-function hasOfferPhoto(p: BusinessProfile, idea: ContentIdea): boolean {
-  const id = idea.offer.offering_ids[0];
-  const o = p.offerings.find((x) => x.id === id);
-  return Boolean(o?.photo_path);
-}
-
 async function processIdeasSequentially(ids: string[]): Promise<void> {
   for (const id of ids) {
     await processIdea(id);
@@ -199,7 +150,6 @@ export async function fillToday(companyId: string): Promise<ScanRun> {
         fi: buildCta(profile, d.trigger_type, event, now, "fi"),
         en: buildCta(profile, d.trigger_type, event, now, "en"),
       },
-      video_seconds: d.format === "video" ? 30 : null,
     };
   });
 
@@ -208,15 +158,8 @@ export async function fillToday(companyId: string): Promise<ScanRun> {
   for (const idea of ideas) {
     const assets = await repo.listAssets({ idea_id: idea.id });
     if (assets.length > 0) continue;
-    let working = idea;
-    if (
-      (idea.format === "post" || idea.format === "video") &&
-      !hasOfferPhoto(profile, idea)
-    ) {
-      working = await repo.updateIdea(idea.id, { format: "brief" });
-    }
-    await createAssetsForIdea(working, profile.languages);
-    newIds.push(working.id);
+    await createAssetsForIdea(idea, READY_MADE_LANGS);
+    newIds.push(idea.id);
   }
 
   const scan = await repo.insertScanRun({
@@ -232,6 +175,7 @@ export async function fillToday(companyId: string): Promise<ScanRun> {
 
 export async function runDaily(): Promise<void> {
   try {
+    await getTrends(new Date()); // build today's Trend snapshot once per run (R7.1); never throws
     const profiles = await repo.listCompleteProfiles();
     for (const p of profiles) {
       try {

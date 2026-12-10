@@ -2,10 +2,12 @@ import { useId } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { IdeasBoard } from "../components/IdeasBoard";
+import { TopEvents } from "../components/TopEvents";
 import type { Origin } from "../types/localContent";
 
 // Evergreen Ideas fill the daily ready-made slots on quiet days.
 const DAILY_ORIGINS: Origin[] = ["ready_made", "evergreen"];
+const DAILY_PER_FORMAT = 3; // newest 3 Posts + 3 Video Ideas (D4)
 
 export function DashboardPage() {
   const { t } = useTranslation();
@@ -32,11 +34,13 @@ export function DashboardPage() {
         </select>
       </div>
 
+      <TopEvents />
+
       <IdeasBoard
         origins={DAILY_ORIGINS}
         titleKey="pages.dashboard.readyTitle"
         emptyKey="pages.dashboard.readyEmpty"
-        showScan
+        limit={DAILY_PER_FORMAT}
       />
     </>
   );

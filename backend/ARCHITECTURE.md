@@ -194,20 +194,18 @@ Mounted at `/api` via `localContentRouter` (`express.json({ limit: "8mb" })`).
 
 | Method + path | Notes |
 |---|---|
-| `GET/PUT /api/local/profile/:companyId` | Business Profile |
-| `POST /api/local/profile/:companyId/photos` | Offering photo upload (base64) |
-| `POST /api/local/scan` | “Scan now” → `fillToday` |
-| `POST /api/local/daily` | Cron; header `x-cron-secret` → 202 |
-| `POST /api/local/generator/run-pending` | Cron; header `x-cron-secret` → 202 |
-| `GET /api/local/generator/health` | Clip generator reachability |
-| `GET /api/local/signals` | Events for Requested Idea picker |
-| `GET /api/local/scans/latest` | Latest scan run |
-| `GET /api/local/ideas` | Ideas + assets |
-| `POST /api/local/ideas/request` | Requested Idea |
+| `GET/PUT /api/local/profile/:companyId` | Brand Profile |
+| `POST /api/local/daily` | Cron; header `x-cron-secret` → 202; 3 Posts + 3 Video Ideas per Company per day |
+| `GET /api/local/events/top` | Top Events: next 5 upcoming, soonest first, deduplicated |
+| `GET /api/local/scans/latest` | Latest daily-run summary |
+| `GET /api/local/ideas` | Posts and Video Ideas with their text assets |
+| `POST /api/local/ideas/request` | Requested Post or Video Idea; 3 per client IP per Helsinki day, 429 over the limit |
 | `POST /api/local/ideas/:id/review` | approve / reject / edit_text / publish |
-| `POST /api/local/assets/:id/retry` | Reset asset → reprocess |
+| `POST /api/local/assets/:id/retry` | Re-run a failed asset (409 otherwise) |
 
-**Env (never commit):** `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `GROQ_API_KEY`, `CONTEXT_DEV_API_KEY` (optional), `METNO_USER_AGENT`, `ELEVENLABS_API_KEY`, `CLIP_GENERATOR`, `VERDA_COMFY_URL`, `VERDA_PROXY_TOKEN`, `FAL_KEY`, `CRON_SECRET`.
+**Proxy:** `app.set("trust proxy", 1)` in `createApp.ts`: Render appends the connecting IP to X-Forwarded-For and keeps client-sent entries, so only the right-most entry is trusted for the rate limit.
+
+**Env (never commit):** `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `GROQ_API_KEY`, `CONTEXT_DEV_API_KEY` (optional), `METNO_USER_AGENT`, `CRON_SECRET`, `YOUTUBE_API_KEY` (optional; evergreen Trends only without it).
 
 **Tests:** `pnpm test` runs pure-module tests under `dist/features/localContent/*.test.js`.
 

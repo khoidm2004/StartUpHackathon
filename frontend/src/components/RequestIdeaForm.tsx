@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { fetchSignals, requestIdea } from "../lib/localContentApi";
-import type { ContentIdea, Format, LocalEvent } from "../types/localContent";
+import { fetchTopEvents, requestIdea } from "../lib/localContentApi";
+import type { ContentIdea, Format, Lang, LocalEvent } from "../types/localContent";
 
 type Props = {
   companyId: string;
@@ -9,33 +9,28 @@ type Props = {
 };
 
 export function RequestIdeaForm({ companyId, onCreated }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [format, setFormat] = useState<Format>("post");
+  const [language, setLanguage] = useState<Lang>(i18n.language?.startsWith("fi") ? "fi" : "en");
   const [description, setDescription] = useState("");
   const [eventId, setEventId] = useState("");
-  const [videoSeconds, setVideoSeconds] = useState<30 | 60 | 90>(30);
   const [events, setEvents] = useState<LocalEvent[]>([]);
-  const [loadingSignals, setLoadingSignals] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    setLoadingSignals(true);
-    void (async () => {
-      try {
-        const data = await fetchSignals(companyId);
-        if (!cancelled) setEvents(data.events);
-      } catch {
+    fetchTopEvents()
+      .then((list) => {
+        if (!cancelled) setEvents(list);
+      })
+      .catch(() => {
         if (!cancelled) setEvents([]);
-      } finally {
-        if (!cancelled) setLoadingSignals(false);
-      }
-    })();
+      });
     return () => {
       cancelled = true;
     };
-  }, [companyId]);
+  }, []);
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -50,30 +45,25 @@ export function RequestIdeaForm({ companyId, onCreated }: Props) {
       const idea = await requestIdea({
         company_id: companyId,
         format,
+        language,
         description: trimmed,
         ...(eventId ? { event_id: eventId } : {}),
-        ...(format === "video" ? { video_seconds: videoSeconds } : {}),
       });
       setDescription("");
       setEventId("");
       onCreated(idea);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(err instanceof Error ? err.message : String(err)); // includes the backend's 429 limit message
     } finally {
       setSubmitting(false);
     }
   };
 
+  const chip = (active: boolean) => `chip ${active ? "chip--active" : ""}`;
+
   return (
     <form className="card card--lg" onSubmit={(e) => void onSubmit(e)}>
-      <h2
-        style={{
-          fontFamily: "var(--font-serif)",
-          fontSize: 20,
-          margin: "0 0 8px",
-          color: "var(--near-black)",
-        }}
-      >
+      <h2 style={{ fontFamily: "var(--font-serif)", fontSize: 20, margin: "0 0 8px", color: "var(--near-black)" }}>
         {t("pages.ideas.request.title")}
       </h2>
       <p style={{ margin: "0 0 18px", fontSize: 14, color: "var(--olive-gray)", lineHeight: 1.5 }}>
@@ -89,15 +79,35 @@ export function RequestIdeaForm({ companyId, onCreated }: Props) {
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <fieldset style={{ border: "none", margin: 0, padding: 0 }}>
           <legend className="field__label">{t("pages.ideas.request.format")}</legend>
-          <div className="chip-group" role="radiogroup">
-            {(["brief", "post", "video"] as Format[]).map((value) => (
+          <div className="chip-group" role="radiogroup" aria-label={t("pages.ideas.request.format")}>
+            {(["post", "video"] as Format[]).map((value) => (
               <button
                 key={value}
                 type="button"
-                className={`chip ${format === value ? "chip--active" : ""}`}
+                role="radio"
+                aria-checked={format === value}
+                className={chip(format === value)}
                 onClick={() => setFormat(value)}
               >
                 {t(`pages.ideas.formats.${value}`)}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset style={{ border: "none", margin: 0, padding: 0 }}>
+          <legend className="field__label">{t("pages.ideas.request.language")}</legend>
+          <div className="chip-group" role="radiogroup" aria-label={t("pages.ideas.request.language")}>
+            {(["fi", "en"] as Lang[]).map((value) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={language === value}
+                className={chip(language === value)}
+                onClick={() => setLanguage(value)}
+              >
+                {t(value === "fi" ? "pages.ideas.request.langFi" : "pages.ideas.request.langEn")}
               </button>
             ))}
           </div>
@@ -122,47 +132,32 @@ export function RequestIdeaForm({ companyId, onCreated }: Props) {
         </div>
 
         <div className="field">
-          <label className="field__label" htmlFor="request-signal">
+          <label className="field__label" htmlFor="request-event">
             {t("pages.ideas.request.signal")}
           </label>
-          <select
-            id="request-signal"
-            className="input"
-            value={eventId}
-            onChange={(e) => setEventId(e.target.value)}
-            disabled={loadingSignals}
-          >
+          <select id="request-event" className="input" value={eventId} onChange={(e) => setEventId(e.target.value)}>
             <option value="">{t("pages.ideas.request.noSignal")}</option>
-            {events.map((ev) => (
-              <option key={ev.id ?? `${ev.page_key}-${ev.starts_at}`} value={ev.id ?? ""}>
-                {ev.title}
-                {ev.venue_name ? ` · ${ev.venue_name}` : ""} ·{" "}
-                {new Date(ev.starts_at).toLocaleString()}
-              </option>
-            ))}
+            {events
+              .filter((ev) => ev.id)
+              .map((ev) => (
+                <option key={ev.id} value={ev.id}>
+                  {ev.title}
+                  {ev.venue_name ? ` · ${ev.venue_name}` : ""} ·{" "}
+                  {new Date(ev.starts_at).toLocaleString(i18n.language, {
+                    timeZone: "Europe/Helsinki",
+                    day: "numeric",
+                    month: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </option>
+              ))}
           </select>
           <span className="field__hint">{t("pages.ideas.request.signalHint")}</span>
         </div>
 
-        {format === "video" && (
-          <div className="field">
-            <span className="field__label">{t("pages.ideas.request.videoLength")}</span>
-            <div className="chip-group">
-              {([30, 60, 90] as const).map((sec) => (
-                <button
-                  key={sec}
-                  type="button"
-                  className={`chip ${videoSeconds === sec ? "chip--active" : ""}`}
-                  onClick={() => setVideoSeconds(sec)}
-                >
-                  {sec}s
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div style={{ display: "flex", justifyContent: "flex-end" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <span className="field__hint">{t("pages.ideas.request.limitHint")}</span>
           <button type="submit" className="btn btn--primary" disabled={submitting}>
             {submitting ? t("pages.ideas.request.submitting") : t("pages.ideas.request.submit")}
           </button>
