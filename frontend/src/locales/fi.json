@@ -58,20 +58,23 @@
   "pages": {
     "dashboard": {
       "title": "Kojelauta",
-      "subtitle": "Päivän valmiit paikalliset sisällöt: briefit, julkaisut ja videot Tampereen tapahtumiin kytkettynä, valmiina tarkistettaviksi ja julkaistaviksi.",
+      "subtitle": "Tänään Tampereella: tulevat kärkitapahtumat, 3 valmista julkaisua ja 3 videoideaa ravintolallesi.",
       "newContent": "Uusi sisältö",
       "cityLabel": "Kaupunki",
       "cities": {
         "tampere": "Tampere"
       },
-      "readyTitle": "Valmiit sisällöt",
-      "readyEmpty": "Tässä välilehdessä ei ole vielä valmiita sisältöjä. Valmistele päivän ideat valitsemalla Skannaa nyt."
+      "readyTitle": "Päivän valmiit sisällöt",
+      "readyEmpty": "Ei vielä valmiita sisältöjä. Uudet julkaisut ja videoideat tehdään joka aamu.",
+      "topEventsTitle": "Tampereen kärkitapahtumat",
+      "topEventsLoading": "Ladataan tapahtumia…",
+      "topEventsEmpty": "Tulevia tapahtumia ei vielä löytynyt. Tapahtumat haetaan joka aamu."
     },
     "generator": {
       "title": "Sisällöntuottaja",
-      "subtitle": "Luo sisältöä pyynnöstä: pyydä paikallinen brief, julkaisu tai video, tai luonnostele vapaata tekstiä englanniksi ja suomeksi.",
+      "subtitle": "Tee julkaisu tai videoidea omasta kuvauksestasi. GEO käyttää brändiprofiilisi hintoja, osoitetta ja aukioloaikoja.",
       "requestedTitle": "Pyytämäsi sisällöt",
-      "requestedEmpty": "Tässä välilehdessä ei ole vielä pyydettyjä sisältöjä. Pyydä brief, julkaisu tai video yllä olevalla lomakkeella.",
+      "requestedEmpty": "Tässä välilehdessä ei ole vielä sisältöä. Tee julkaisu tai videoidea yllä olevalla lomakkeella.",
       "whatCreate": "Mitä luodaan?",
       "industry": "Toimiala / liiketoiminta",
       "selectIndustry": "Valitse toimiala…",
@@ -247,11 +250,13 @@
       "eventsPerPage": "Tapahtumat aikataulusivua kohden",
       "warnings": "Varoitukset",
       "statusTabs": "Idean tila",
-      "tabs": { "all": "Kaikki" },
+      "tabs": {
+        "all": "Kaikki"
+      },
       "formats": {
         "brief": "Brief",
         "post": "Julkaisu",
-        "video": "Video"
+        "video": "Videoidea"
       },
       "origins": {
         "ready_made": "Valmis",
@@ -291,19 +296,28 @@
       "publishedUrl": "Julkaisun URL",
       "markPublished": "Merkitse julkaistuksi",
       "request": {
-        "title": "Pyydä idea",
-        "lead": "Kuvaile mitä haluat. Voit liittää paikallisen signaalin ja valita videon pituuden.",
-        "format": "Muoto",
-        "description": "Kuvaus",
+        "title": "Luo sisältöä",
+        "lead": "Kuvaile, mitä haluat mainostaa. Voit liittää mukaan yhden kärkitapahtumista.",
+        "format": "Tyyppi",
+        "description": "Mitä haluat",
         "descriptionPh": "esim. mainosta bún chả -lounasta",
         "descriptionError": "Kuvauksen on oltava 1–500 merkkiä.",
-        "signal": "Signaali (valinnainen)",
-        "noSignal": "Ei signaalia",
-        "signalHint": "Tapahtumat viimeisimmästä skannauksesta / seuraavilta 14 päivältä.",
+        "signal": "Kärkitapahtuma (valinnainen)",
+        "noSignal": "Ei tapahtumaa",
+        "signalHint": "Tampereen 5 seuraavaa tulevaa tapahtumaa.",
         "videoLength": "Videon pituus",
-        "submit": "Luo idea",
-        "submitting": "Luodaan…"
-      }
+        "submit": "Luo",
+        "submitting": "Luodaan…",
+        "language": "Kieli",
+        "langFi": "suomi",
+        "langEn": "englanti",
+        "limitHint": "Voit luoda sisältöä 3 kertaa päivässä."
+      },
+      "videoIdea": "Videoidea",
+      "trendLabel": "Trendi:",
+      "inspiredBy": "Inspiraationa:",
+      "sourceEvergreen": "ikivihreä",
+      "sourceYoutube": "YouTube FI"
     },
     "analytics": {
       "title": "Analytiikka ja GEO-näkemykset",

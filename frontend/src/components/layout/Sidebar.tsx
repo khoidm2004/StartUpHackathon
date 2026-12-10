@@ -3,10 +3,8 @@ import { useTranslation } from "react-i18next";
 
 const items = [
   { to: "/dashboard", key: "dashboard", icon: "◆" },
-  { to: "/generator", key: "generator", icon: "✎" },
   { to: "/brand", key: "brand", icon: "◎" },
-  { to: "/multilingual", key: "multilingual", icon: "⇄" },
-  { to: "/settings", key: "settings", icon: "⚙" },
+  { to: "/generator", key: "generator", icon: "✎" },
 ] as const;
 
 export function Sidebar() {

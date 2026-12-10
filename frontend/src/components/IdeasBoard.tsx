@@ -1,24 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RequestIdeaForm } from "./RequestIdeaForm";
-import {
-  fetchGeneratorHealth,
-  fetchIdeas,
-  fetchLatestScan,
-  reviewIdea,
-  retryAsset,
-  runScan,
-} from "../lib/localContentApi";
+import { fetchIdeas, reviewIdea, retryAsset } from "../lib/localContentApi";
 import { useCompanyStore } from "../stores/companyStore";
-import type {
-  ContentAsset,
-  ContentIdea,
-  Format,
-  IdeaStatus,
-  Lang,
-  Origin,
-  ScanRun,
-} from "../types/localContent";
+import type { ContentAsset, ContentIdea, Format, IdeaStatus, Lang, Origin } from "../types/localContent";
 
 const STATUS_TABS: Array<IdeaStatus | "all"> = [
   "all",
@@ -29,12 +14,8 @@ const STATUS_TABS: Array<IdeaStatus | "all"> = [
   "expired",
 ];
 
-function assetByKind(idea: ContentIdea, kind: ContentAsset["kind"]): ContentAsset | undefined {
-  return idea.assets.find((a) => a.kind === kind);
-}
-
 function captionAssets(idea: ContentIdea): ContentAsset[] {
-  return idea.assets.filter((a) => a.kind === "caption");
+  return idea.assets.filter((a) => a.kind === "caption" || a.kind === "brief"); // brief = Video Idea text
 }
 
 function hasPendingAssets(ideas: ContentIdea[]): boolean {
@@ -70,11 +51,7 @@ function IdeaCard({
   const [editDrafts, setEditDrafts] = useState<Record<string, string>>({});
   const [publishUrl, setPublishUrl] = useState(idea.published_url ?? "");
 
-  const brief = assetByKind(idea, "brief");
   const captions = captionAssets(idea);
-  const postImage = assetByKind(idea, "post_image");
-  const film = assetByKind(idea, "film");
-  const clips = idea.assets.filter((a) => a.kind === "clip");
   const offerText = idea.offer.text[uiLang] || idea.offer.text.fi || idea.offer.text.en || "";
   const ctaText = idea.cta[uiLang] || idea.cta.fi || idea.cta.en || "";
 
@@ -135,6 +112,28 @@ function IdeaCard({
         </p>
       )}
 
+      {idea.trend && (
+        <p style={{ margin: 0, fontSize: 14, color: "var(--olive-gray)" }}>
+          {idea.trend.source === "youtube_fi" ? (
+            <>
+              {t("pages.ideas.inspiredBy")}{" "}
+              {idea.trend.ref ? (
+                <a href={idea.trend.ref} target="_blank" rel="noopener noreferrer">
+                  {idea.trend.label}
+                </a>
+              ) : (
+                idea.trend.label
+              )}{" "}
+              ({t("pages.ideas.sourceYoutube")})
+            </>
+          ) : (
+            <>
+              {t("pages.ideas.trendLabel")} {idea.trend.label} ({t("pages.ideas.sourceEvergreen")})
+            </>
+          )}
+        </p>
+      )}
+
       <div style={{ fontSize: 15 }}>
         <div>
           <strong>{t("pages.ideas.offer")}:</strong> {offerText}
@@ -144,45 +143,15 @@ function IdeaCard({
         </div>
       </div>
 
-      {brief && (
-        <div className="field">
-          <label className="field__label">{t("pages.ideas.brief")}</label>
-          <textarea
-            className="textarea"
-            rows={4}
-            value={editDrafts[brief.id] ?? brief.text_content ?? ""}
-            onChange={(e) => setEditDrafts((d) => ({ ...d, [brief.id]: e.target.value }))}
-          />
-          <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-            <button
-              type="button"
-              className="btn btn--secondary btn--sm"
-              disabled={busy}
-              onClick={() =>
-                void runAction(() =>
-                  reviewIdea(idea.id, {
-                    action: "edit_text",
-                    asset_id: brief.id,
-                    text: editDrafts[brief.id] ?? brief.text_content ?? "",
-                  }),
-                )
-              }
-            >
-              {t("pages.ideas.saveText")}
-            </button>
-            <span className="field__hint">{brief.status}</span>
-          </div>
-        </div>
-      )}
-
       {captions.map((cap) => (
         <div className="field" key={cap.id}>
-          <label className="field__label">
-            {t("pages.ideas.caption")} {cap.language?.toUpperCase() ?? ""}
+          <label className="field__label" htmlFor={`text-${cap.id}`}>
+            {t(cap.kind === "brief" ? "pages.ideas.videoIdea" : "pages.ideas.caption")} {cap.language?.toUpperCase() ?? ""}
           </label>
           <textarea
+            id={`text-${cap.id}`}
             className="textarea"
-            rows={4}
+            rows={cap.kind === "brief" ? 12 : 4}
             value={editDrafts[cap.id] ?? cap.text_content ?? ""}
             onChange={(e) => setEditDrafts((d) => ({ ...d, [cap.id]: e.target.value }))}
           />
@@ -206,125 +175,33 @@ function IdeaCard({
             <button
               type="button"
               className="btn btn--ghost btn--sm"
-              onClick={() => {
-                const text = editDrafts[cap.id] ?? cap.text_content ?? "";
-                void navigator.clipboard.writeText(text);
-              }}
+              onClick={() => void navigator.clipboard.writeText(editDrafts[cap.id] ?? cap.text_content ?? "")}
             >
               {t("common.copy")}
             </button>
-            <span className="field__hint">{cap.status}</span>
+            {cap.status === "failed" && (
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                disabled={busy}
+                onClick={() =>
+                  void runAction(async () => {
+                    await retryAsset(cap.id);
+                    return idea;
+                  })
+                }
+              >
+                {t("pages.ideas.retry")}
+              </button>
+            )}
+            <span className="field__hint">
+              {cap.status}
+              {cap.error ? `: ${cap.error}` : ""}
+            </span>
           </div>
         </div>
       ))}
 
-      {postImage && (
-        <div>
-          <div className="field__label">{t("pages.ideas.postImage")}</div>
-          {postImage.status === "ready" && postImage.url ? (
-            <img
-              src={postImage.url}
-              alt=""
-              style={{ width: "100%", maxWidth: 360, borderRadius: 12 }}
-            />
-          ) : (
-            <p style={{ margin: 0, fontSize: 14, color: "var(--olive-gray)" }}>
-              {postImage.status}
-              {postImage.error ? `: ${postImage.error}` : ""}
-            </p>
-          )}
-          {postImage.status === "failed" && (
-            <button
-              type="button"
-              className="btn btn--secondary btn--sm"
-              style={{ marginTop: 8 }}
-              disabled={busy}
-              onClick={() =>
-                void runAction(async () => {
-                  await retryAsset(postImage.id);
-                  return idea;
-                })
-              }
-            >
-              {t("pages.ideas.retry")}
-            </button>
-          )}
-        </div>
-      )}
-
-      {clips.length > 0 && (
-        <div>
-          <div className="field__label">{t("pages.ideas.clips")}</div>
-          <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 14 }}>
-            {clips.map((clip) => (
-              <li key={clip.id}>
-                #{clip.seq + 1}: {clip.status}
-                {clip.status === "waiting_generator"
-                  ? ` — ${t("pages.ideas.waitingGenerator")}`
-                  : ""}
-                {clip.error ? ` (${clip.error})` : ""}
-                {clip.status === "failed" && (
-                  <button
-                    type="button"
-                    className="btn btn--ghost btn--sm"
-                    style={{ marginLeft: 8 }}
-                    disabled={busy}
-                    onClick={() =>
-                      void runAction(async () => {
-                        await retryAsset(clip.id);
-                        return idea;
-                      })
-                    }
-                  >
-                    {t("pages.ideas.retry")}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {film && (
-        <div>
-          <div className="field__label">{t("pages.ideas.film")}</div>
-          {film.status === "ready" && film.url ? (
-            <video controls src={film.url} style={{ width: "100%", maxWidth: 360, borderRadius: 12 }} />
-          ) : (
-            <p style={{ margin: 0, fontSize: 14, color: "var(--olive-gray)" }}>
-              {film.status}
-              {film.status === "waiting_generator" ? ` — ${t("pages.ideas.waitingGenerator")}` : ""}
-              {film.error ? `: ${film.error}` : ""}
-            </p>
-          )}
-          {film.status === "ready" && film.url && (
-            <a
-              className="btn btn--secondary btn--sm"
-              style={{ marginTop: 8, display: "inline-flex" }}
-              href={film.url}
-              download
-            >
-              {t("pages.ideas.download")}
-            </a>
-          )}
-          {film.status === "failed" && (
-            <button
-              type="button"
-              className="btn btn--secondary btn--sm"
-              style={{ marginTop: 8 }}
-              disabled={busy}
-              onClick={() =>
-                void runAction(async () => {
-                  await retryAsset(film.id);
-                  return idea;
-                })
-              }
-            >
-              {t("pages.ideas.retry")}
-            </button>
-          )}
-        </div>
-      )}
 
       {idea.status === "proposed" && (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -395,7 +272,7 @@ type IdeasBoardProps = {
   origins: Origin[];
   titleKey: string;
   emptyKey: string;
-  showScan?: boolean;
+  limit?: number; // set → newest N live Ideas per format, no status tabs
   showRequest?: boolean;
 };
 
@@ -403,7 +280,7 @@ export function IdeasBoard({
   origins,
   titleKey,
   emptyKey,
-  showScan = false,
+  limit,
   showRequest = false,
 }: IdeasBoardProps) {
   const { t, i18n } = useTranslation();
@@ -413,16 +290,16 @@ export function IdeasBoard({
   const [companyId, setCompanyId] = useState<string | null>(null);
   const [statusTab, setStatusTab] = useState<IdeaStatus | "all">("proposed");
   const [ideas, setIdeas] = useState<ContentIdea[]>([]);
-  const [scan, setScan] = useState<ScanRun | null>(null);
-  const [health, setHealth] = useState<{ generator: string; reachable: boolean } | null>(null);
   const [loading, setLoading] = useState(false);
-  const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const scoped = useMemo(
-    () => ideas.filter((i) => origins.includes(i.origin)),
-    [ideas, origins],
-  );
+  const scoped = useMemo(() => {
+    const list = ideas.filter((i) => origins.includes(i.origin));
+    if (!limit) return list;
+    return list
+      .filter((i) => i.status !== "rejected" && i.status !== "expired")
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  }, [ideas, origins, limit]);
 
   useEffect(() => {
     void fetchCompanies();
@@ -437,14 +314,7 @@ export function IdeasBoard({
     setLoading(true);
     setError(null);
     try {
-      const [nextIdeas, nextScan, nextHealth] = await Promise.all([
-        fetchIdeas(id, true),
-        fetchLatestScan(id),
-        fetchGeneratorHealth().catch(() => null),
-      ]);
-      setIdeas(nextIdeas);
-      setScan(nextScan);
-      setHealth(nextHealth);
+      setIdeas(await fetchIdeas(id, true));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -466,26 +336,12 @@ export function IdeasBoard({
   }, [companyId, scoped, refresh]);
 
   const filtered = useMemo(() => {
-    const list = statusTab === "all" ? scoped : scoped.filter((i) => i.status === statusTab);
-    const byFormat: Record<Format, ContentIdea[]> = { brief: [], post: [], video: [] };
-    for (const idea of list) byFormat[idea.format].push(idea);
+    const list = limit || statusTab === "all" ? scoped : scoped.filter((i) => i.status === statusTab);
+    const byFormat: Record<Format, ContentIdea[]> = { post: [], video: [] };
+    for (const idea of list) byFormat[idea.format]?.push(idea);
+    if (limit) for (const f of Object.keys(byFormat) as Format[]) byFormat[f] = byFormat[f].slice(0, limit);
     return byFormat;
-  }, [scoped, statusTab]);
-
-  const onScan = async () => {
-    if (!companyId) return;
-    setScanning(true);
-    setError(null);
-    try {
-      const run = await runScan(companyId);
-      setScan(run);
-      await refresh(companyId);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setScanning(false);
-    }
-  };
+  }, [scoped, statusTab, limit]);
 
   const upsertIdea = (idea: ContentIdea) => {
     setIdeas((prev) => {
@@ -499,19 +355,7 @@ export function IdeasBoard({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20, maxWidth: 960 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          <h2 style={{ fontFamily: "var(--font-serif)", fontSize: 24, margin: 0 }}>{t(titleKey)}</h2>
-          {showScan && (
-            <button
-              type="button"
-              className="btn btn--secondary"
-              disabled={!companyId || scanning}
-              onClick={() => void onScan()}
-            >
-              {scanning ? t("pages.ideas.scanning") : t("pages.ideas.scanNow")}
-            </button>
-          )}
-        </div>
+        <h2 style={{ fontFamily: "var(--font-serif)", fontSize: 24, margin: 0 }}>{t(titleKey)}</h2>
         <div className="card" style={{ padding: 16 }}>
           {companiesLoading && (
             <p style={{ margin: 0, fontSize: 14, color: "var(--olive-gray)" }}>
@@ -542,57 +386,6 @@ export function IdeasBoard({
               </select>
             </div>
           )}
-
-          <div
-            style={{
-              marginTop: 14,
-              display: "flex",
-              gap: 12,
-              flexWrap: "wrap",
-              alignItems: "center",
-              fontSize: 14,
-            }}
-          >
-            <span className={`chip ${health?.reachable ? "chip--active" : ""}`}>
-              {t("pages.ideas.generator")}: {health?.generator ?? "—"}{" "}
-              {health
-                ? health.reachable
-                  ? t("pages.ideas.generatorUp")
-                  : t("pages.ideas.generatorDown")
-                : t("pages.ideas.generatorUnknown")}
-            </span>
-            {showScan && scan && (
-              <span style={{ color: "var(--olive-gray)" }}>
-                {t("pages.ideas.lastScan", {
-                  when: formatLocal(scan.started_at),
-                  count: scan.ideas_created,
-                })}
-              </span>
-            )}
-          </div>
-
-          {showScan && scan && (
-            <div style={{ marginTop: 12, fontSize: 13, color: "var(--olive-gray)" }}>
-              <div>{t("pages.ideas.eventsPerPage")}</div>
-              <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
-                {Object.entries(scan.events_per_page).map(([page, count]) => (
-                  <li key={page}>
-                    {page}: {count}
-                  </li>
-                ))}
-              </ul>
-              {scan.warnings.length > 0 && (
-                <>
-                  <div style={{ marginTop: 8 }}>{t("pages.ideas.warnings")}</div>
-                  <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
-                    {scan.warnings.map((w) => (
-                      <li key={w}>{w}</li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </div>
-          )}
         </div>
 
         {showRequest && companyId && (
@@ -611,18 +404,20 @@ export function IdeasBoard({
           </p>
         )}
 
-        <div className="chip-group" role="tablist" aria-label={t("pages.ideas.statusTabs")}>
-          {STATUS_TABS.map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              className={`chip ${statusTab === tab ? "chip--active" : ""}`}
-              onClick={() => setStatusTab(tab)}
-            >
-              {tab === "all" ? t("pages.ideas.tabs.all") : t(`pages.ideas.statuses.${tab}`)}
-            </button>
-          ))}
-        </div>
+        {!limit && (
+          <div className="chip-group" role="tablist" aria-label={t("pages.ideas.statusTabs")}>
+            {STATUS_TABS.map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                className={`chip ${statusTab === tab ? "chip--active" : ""}`}
+                onClick={() => setStatusTab(tab)}
+              >
+                {tab === "all" ? t("pages.ideas.tabs.all") : t(`pages.ideas.statuses.${tab}`)}
+              </button>
+            ))}
+          </div>
+        )}
 
         {loading && (
           <p style={{ margin: 0, fontSize: 14, color: "var(--olive-gray)" }}>
@@ -630,7 +425,7 @@ export function IdeasBoard({
           </p>
         )}
 
-        {(["brief", "post", "video"] as Format[]).map((format) => {
+        {(["post", "video"] as Format[]).map((format) => {
           const group = filtered[format];
           if (!group.length) return null;
           return (
@@ -652,10 +447,7 @@ export function IdeasBoard({
           );
         })}
 
-        {!loading &&
-          filtered.brief.length === 0 &&
-          filtered.post.length === 0 &&
-          filtered.video.length === 0 && (
+        {!loading && Object.values(filtered).every((g) => g.length === 0) && (
             <p style={{ margin: 0, fontSize: 14, color: "var(--olive-gray)" }}>
               {t(emptyKey)}
             </p>
